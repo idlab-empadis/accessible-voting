@@ -1,0 +1,8 @@
+[ [ "provincieraad/Ieper-Oostende-Diksmuide.json"
+  , "gemeenteraad/Oostende.json"
+  ]
+, [ "provincieraad/Worst-Case.json"
+  , "gemeenteraad/Worst-Case.json"
+  , "stadsdistrictsraad/Worst-Case.json"
+  ]
+]
