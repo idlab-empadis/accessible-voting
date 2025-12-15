@@ -111,15 +111,41 @@
 	  const qr = QRC.encodeSegments([seg], QRC.Ecc.HIGH);
 
 	  const border = 4;
+	  const totSize = qr.size + 2 * border;
 	  const dark = "black";
 	  const light = "white";
-	  const svgHeader = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + (qr.size + 2 * border) + ' ' + (qr.size + 2 * border) + '" preserveAspectRation="xMidYMid meet" width="4cm" height="4cm" stroke="none"><rect width="100%" height="100%" fill="' + light + '" />';
+	  const svgHeader = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + totSize + ' ' + totSize + '" width="' + totSize + 'mm" height="' + totSize + 'mm" stroke="none"><rect width="100%" height="100%" fill="' + light + '" />';
 	  const svgFooter = '</svg>';
 	  let svgInner = "";
 	  for (let y = 0; y < qr.size; y++)
 	      for (let x = 0; x < qr.size; x++)
 		  if (qr.getModule(x,y)) svgInner = svgInner + '<path d="M' + (border + x) + ',' + (border + y) + 'h1v1h-1z" fill="' + dark + '" />'
-	  document.getElementById('qrcode').innerHTML = svgHeader + svgInner + svgFooter;
+
+	  const pdfHeader = '%PDF-1.0\n';
+          const pdfCatalog = '1 0 obj <</Type /Catalog /Pages 2 0 R>> endobj\n';
+	  const pdfRoot = '2 0 obj <</Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 595 842]>> endobj\n';
+	  const pdfPage = '3 0 obj <</Type /Page /Parent 2 0 R /Resources << >> /Contents 4 0 R>> endobj\n';
+	  let pdfCmds = '3 0 0 -3 50 792 cm 0. g ';
+	  for (let y = 0; y < qr.size; y++)
+	    for (let x = 0; x < qr.size; x++)
+	      if (qr.getModule(x,y))
+	        pdfCmds = pdfCmds + x + ' ' + y + ' 1 1 re ';
+	  pdfCmds = pdfCmds + 'f';
+	  const pdfContent = '4 0 obj <</Length ' + (pdfCmds.length + 1) + '>>\nstream\n' + pdfCmds + '\nendstream\nendobj\n';
+	  const pdfBody = pdfCatalog + pdfRoot + pdfPage + pdfContent;
+	  const posPdfCatalog = pdfHeader.length;
+	  const posPdfRoot = posPdfCatalog + pdfCatalog.length;
+	  const posPdfPage = posPdfRoot + pdfRoot.length;
+	  const posPdfContent = posPdfPage + pdfPage.length;
+	  let pdfXRef = 'xref\n0 5\n0000000000 65535 f \n';
+	  pdfXRef = [posPdfCatalog,posPdfRoot,posPdfPage,posPdfContent].reduce((xref,pos) => xref + pos.toString().padStart(10,'0') + ' 00000 n \n', pdfXRef);
+	  const posPdfXRef = posPdfContent + pdfContent.length;
+	  const pdfTrailer = 'trailer <</Size 5 /Root 1 0 R>>\nstartxref\n' + posPdfXRef + '\n%%EOF'
+	  const pdfStr = pdfHeader + pdfBody + pdfXRef + pdfTrailer;
+	  console.log(pdfStr);
+				  
+	  const pdfHTML = '<p/><a id="pdf" href="' + URL.createObjectURL(new Blob([pdfStr], { type : 'application/pdf' })) + '" download="qrcode.pdf"><button>Save as PDF</button></a>';
+	  document.getElementById('qrcode').innerHTML = svgHeader + svgInner + svgFooter + pdfHTML;
 	  document.getElementById('output').innerHTML = 'Result = ' + result + '<p/><button id="btnCopy">Copy</button>';
 	  document.getElementById('btnCopy').addEventListener('click', (e) => { navigator.clipboard.writeText(result);});
       }
